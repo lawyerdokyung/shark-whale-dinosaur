@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🦈🐋🦖 상어와 고래의 모험: 보스 다중 페이즈 전투</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Noto+Sans+KR:wght@400;600;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #10355c 0%, #051124 62%, #02060e 100%);
+      color: #f8fafc;
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    .font-arcade {
+      font-family: 'Orbitron', 'Noto Sans KR', sans-serif;
+    }
+
+    .glass-panel {
+      background: rgba(8, 20, 42, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      border-radius: 1rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+
+    .arcade-btn {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      border-radius: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .arcade-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .arcade-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-1p {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      box-shadow: 0 5px 0 #0369a1;
+      color: #ffffff;
+    }
+
+    .btn-2p {
+      background: linear-gradient(135deg, #db2777, #f472b6);
+      box-shadow: 0 5px 0 #9d174d;
+      color: #ffffff;
+    }
+
+    .roster-card {
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 31, 58, 0.78);
+      border-radius: 0.85rem;
+      padding: 0.55rem 0.65rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .roster-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(125, 211, 252, 0.65);
+    }
+
+    .roster-card.selected-p1 {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.25);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .roster-card.selected-p2 {
+      border-color: #f472b6;
+      background: rgba(219, 39, 119, 0.25);
+      box-shadow: 0 0 16px rgba(244, 114, 182, 0.35);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #030a17;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen overflow-hidden">
+
+  <!-- 첫 화면: 캐릭터 & 스테이지 선택 -->
+  <section id="title-screen" class="w-full h-full p-2 sm:p-4 flex flex-col">
+    <div class="w-full max-w-7xl mx-auto h-full overflow-y-auto glass-panel p-4 sm:p-6 flex flex-col justify-between gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-3">
+        <div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-200">
+            바다 · 강 · 하천 · 계곡 · 남극 · 하늘 · 우주 (20 STAGES)
+          </span>
+          <h1 class="font-arcade text-xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-amber-200 to-pink-400 mt-1">
+            캐릭터를 고르고 출격하세요!
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-bgm-toggle" type="button" class="arcade-btn px-3 py-1.5 text-xs bg-indigo-900/80 hover:bg-indigo-800 border border-indigo-400/40 text-indigo-200">
+            🎵 BGM ON
+          </button>
+          <button id="btn-sound-toggle" type="button" class="arcade-btn px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">
+            🔊 SFX ON
+          </button>
+          <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs">
+            <span class="font-bold text-slate-300">시작 스테이지:</span>
+            <select id="start-stage-select" class="bg-slate-800 border border-slate-600 text-amber-300 font-bold rounded-lg px-2 py-0.5 outline-none"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-sky-950/35 border border-sky-400/30 p-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-sky-300">🦈 상어 선택</h2>
+            <span class="text-[11px] text-sky-200/70">기체별 개별 외형</span>
+          </div>
+          <div id="roster-shark" class="grid grid-cols-1 gap-2"></div>
+        </div>
+
+        <div class="rounded-2xl bg-pink-950/30 border border-pink-400/30 p-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-pink-300">🐋 고래 선택</h2>
+            <span class="text-[11px] text-pink-200/70">기체별 개별 외형</span>
+          </div>
+          <div id="roster-whale" class="grid grid-cols-1 gap-2"></div>
+        </div>
+
+        <div class="rounded-2xl bg-emerald-950/30 border border-emerald-400/30 p-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm text-emerald-300">🦖 공룡 선택</h2>
+            <span class="text-[11px] text-emerald-200/70">기체별 개별 외형</span>
+          </div>
+          <div id="roster-dino" class="grid grid-cols-1 gap-2"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-700/70">
+        <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm bg-slate-900/85 border border-slate-700/70 rounded-xl px-4 py-2.5">
+          <div>
+            <span class="text-sky-300 font-bold">1P:</span>
+            <span id="selected-p1-name" class="text-white font-extrabold ml-1">블루 샤크</span>
+          </div>
+          <span class="text-slate-600">|</span>
+          <div>
+            <span class="text-pink-300 font-bold">2P:</span>
+            <span id="selected-p2-name" class="text-white font-extrabold ml-1">버블 벨루가</span>
+          </div>
+          <span class="text-slate-600 hidden md:inline">|</span>
+          <span class="text-[11px] text-amber-200/90 hidden md:inline">
+            STG 5+ 배회접촉 · STG 11+ 입흡입 · STG 15+ 치명번개
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 sm:w-auto">
+          <button id="start-1p-btn" type="button" class="arcade-btn btn-1p px-5 py-3 text-sm sm:text-base">
+            ▶ 1P 전투 시작
+          </button>
+          <button id="start-2p-btn" type="button" class="arcade-btn btn-2p px-5 py-3 text-sm sm:text-base">
+            ▶ 2P 협동 시작
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 풀스크린 전투 화면 -->
+  <section id="game-screen" class="hidden w-screen h-screen relative overflow-hidden">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="overlay-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20">
+      <h2 id="overlay-title" class="font-arcade text-2xl sm:text-4xl font-black text-amber-300 mb-2">PAUSED</h2>
+      <p id="overlay-desc" class="text-xs sm:text-sm text-slate-300 max-w-md mb-5"></p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="overlay-primary-btn" type="button" class="arcade-btn btn-1p px-5 py-2.5 text-sm">계속하기</button>
+        <button id="overlay-restart-btn" type="button" class="arcade-btn bg-slate-700 hover:bg-slate-600 text-white px-5 py-2.5 text-sm">다시 시작</button>
+        <button id="overlay-home-btn" type="button" class="arcade-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 px-5 py-2.5 text-sm">캐릭터 선택</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const CHARACTER_ROSTER = [
+      { id: 'shark_blue', group: 'shark', shape: 'shark_classic', icon: '🦈', name: '블루 샤크', body: '#38bdf8', fin: '#0284c7', belly: '#e0f2fe', speed: 300, hp: 6, bombs: 1, tag: '정통 지느러미' },
+      { id: 'shark_tiger', group: 'shark', shape: 'shark_tiger', icon: '🦈', name: '타이거 샤크', body: '#fb923c', fin: '#c2410c', belly: '#ffedd5', speed: 312, hp: 6, bombs: 1, tag: '줄무늬 돌격' },
+      { id: 'shark_mint', group: 'shark', shape: 'shark_hammer', icon: '🦈', name: '해머 민트 샤크', body: '#2dd4bf', fin: '#0f766e', belly: '#ccfbf1', speed: 298, hp: 6, bombs: 2, tag: 'T자 해머헤드' },
+
+      { id: 'whale_pink', group: 'whale', shape: 'whale_humpback', icon: '🐋', name: '로즈 혹등고래', body: '#f472b6', fin: '#be185d', belly: '#fce7f3', speed: 270, hp: 8, bombs: 1, tag: '긴 가슴지느러미' },
+      { id: 'whale_beluga', group: 'whale', shape: 'whale_beluga', icon: '🐋', name: '버블 벨루가', body: '#e2e8f0', fin: '#64748b', belly: '#ffffff', speed: 284, hp: 8, bombs: 1, tag: '둥근 이마 버블' },
+      { id: 'whale_orca', group: 'whale', shape: 'whale_orca', icon: '🐋', name: '네오 범고래', body: '#475569', fin: '#0f172a', belly: '#f8fafc', speed: 288, hp: 8, bombs: 2, tag: '높은 등지느러미' },
+
+      { id: 'dino_rex', group: 'dino', shape: 'dino_rex', icon: '🦖', name: '썬더 티렉스', body: '#4ade80', fin: '#15803d', belly: '#fef08a', speed: 288, hp: 6, bombs: 2, tag: '강력 턱·꼬리' },
+      { id: 'dino_trike', group: 'dino', shape: 'dino_trike', icon: '🦕', name: '크리스탈 트리케', body: '#a78bfa', fin: '#6d28d9', belly: '#ede9fe', speed: 276, hp: 8, bombs: 1, tag: '세 뿔·프릴 방패' },
+      { id: 'dino_raptor', group: 'dino', shape: 'dino_stego', icon: '🦖', name: '골드 스테고', body: '#facc15', fin: '#a16207', belly: '#fef9c3', speed: 316, hp: 6, bombs: 1, tag: '등판 골판·스파이크' }
+    ];
+
+    const WEAPON_STAGES = [
+      { count: 1, color: '#ffffff', label: '1발(흰색)', dmg: 1, spread: 0 },
+      { count: 1, color: '#fde047', label: '1발(노랑)', dmg: 1, spread: 0 },
+      { count: 1, color: '#86efac', label: '1발(연두)', dmg: 2, spread: 0 },
+      { count: 1, color: '#38bdf8', label: '1발(하늘)', dmg: 2, spread: 0 },
+      { count: 1, color: '#d8b4fe', label: '1발(보라)', dmg: 3, spread: 0 },
+      { count: 2, color: '#67e8f9', label: '2발(아쿠아)', dmg: 2, spread: 11 },
+      { count: 2, color: '#facc15', label: '2발(골드)', dmg: 3, spread: 12 },
+      { count: 2, color: '#f472b6', label: '2발(핑크)', dmg: 3, spread: 12 },
+      { count: 3, color: '#2dd4bf', label: '3발(민트)', dmg: 3, spread: 14 },
+      { count: 3, color: '#fb923c', label: '3발(오렌지)', dmg: 4, spread: 15 },
+      { count: 3, color: '#c084fc', label: '3발(바이올렛)', dmg: 4, spread: 15 },
+      { count: 4, color: '#fde047', label: '4발(선샤인)', dmg: 4, spread: 17 },
+      { count: 4, color: '#fb7185', label: '4발(크림슨)', dmg: 5, spread: 18 },
+      { count: 4, color: '#34d399', label: '4발(에메랄드)', dmg: 6, spread: 18 }
+    ];
+
+    const STAGE_BOSS_POOL = [
+      { key: 'water_snake', name: '맹독 물뱀 보스', scale: 1.0, color: '#0ea5e9', accent: '#fde047' },
+      { key: 'whisker_eel', name: '수염 장어 대왕', scale: 1.1, color: '#6366f1', accent: '#f9a8d4' },
+      { key: 'giant_clam', name: '대왕 조개 로드', scale: 1.2, color: '#ec4899', accent: '#fef08a' },
+      { key: 'venom_snake', name: '강철 독사 보스', scale: 1.25, color: '#16a34a', accent: '#ef4444' },
+      { key: 'poison_frog', name: '퍼플 독개구리', scale: 1.3, color: '#9333ea', accent: '#fde047' },
+      { key: 'crocodile', name: '자이언트 악어', scale: 1.35, color: '#15803d', accent: '#86efac' },
+      { key: 'hippo', name: '하천 하마 군주', scale: 1.4, color: '#64748b', accent: '#fda4af' },
+      { key: 'crocodile', name: '하천 폭군 악어', scale: 1.45, color: '#166534', accent: '#fde047' },
+      { key: 'hippo', name: '아머드 하마 킹', scale: 1.5, color: '#475569', accent: '#f87171' },
+      { key: 'crayfish', name: '거대 계곡 가재', scale: 1.52, color: '#ef4444', accent: '#fde047' },
+      { key: 'valley_frog', name: '폭포 개구리 보스', scale: 1.56, color: '#22c55e', accent: '#bae6fd' },
+      { key: 'crayfish', name: '크림슨 가재 엠퍼러', scale: 1.6, color: '#dc2626', accent: '#fb923c' },
+      { key: 'penguin', name: '황제 펭귄 보스', scale: 1.64, color: '#1e293b', accent: '#facc15' },
+      { key: 'polar_bear', name: '화이트 남극곰', scale: 1.7, color: '#f1f5f9', accent: '#38bdf8' },
+      { key: 'leopard_seal', name: '물표범 & 남극고래', scale: 1.76, color: '#0284c7', accent: '#e0f2fe' },
+      { key: 'eagle', name: '스톰 독수리', scale: 1.8, color: '#78350f', accent: '#fde047' },
+      { key: 'crow', name: '섀도우 까마귀', scale: 1.84, color: '#1e1b4b', accent: '#c084fc' },
+      { key: 'falcon', name: '썬더 매·까치 군주', scale: 1.88, color: '#b45309', accent: '#fef08a' },
+      { key: 'space_kraken', name: '코스믹 에일리언 로드', scale: 1.98, color: '#9333ea', accent: '#38bdf8' },
+      { key: 'blackhole_lord', name: '블랙홀 오메가 보스', scale: 2.15, color: '#e11d48', accent: '#fde047' }
+    ];
+
+    const SoundAndBgm = (() => {
+      let ctx = null;
+      let sfxEnabled = true;
+      let bgmEnabled = true;
+      let bgmTimer = null;
+      let stepIndex = 0;
+
+      const melodyNotes = [
+        523.25, 659.25, 783.99, 659.25,
+        587.33, 783.99, 880.00, 783.99,
+        659.25, 880.00, 1046.50, 880.00,
+        587.33, 659.25, 783.99, 523.25
+      ];
+      const bassNotes = [
+        130.81, 130.81, 196.00, 130.81,
+        146.83, 146.83, 220.00, 146.83,
+        164.81, 164.81, 246.94, 164.81,
+        146.83, 196.00, 130.81, 130.81
+      ];
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.04, slideTo = null) {
+        if (!sfxEnabled) return;
+        try {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), now + duration);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (err) {}
+      }
+
+      function playBgmStep() {
+        if (!bgmEnabled) return;
+        try {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const idx = stepIndex % melodyNotes.length;
+
+          const mOsc = ac.createOscillator();
+          const mGain = ac.createGain();
+          mOsc.type = 'sine';
+          mOsc.frequency.setValueAtTime(melodyNotes[idx], now);
+          mGain.gain.setValueAtTime(0.022, now);
+          mGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+          mOsc.connect(mGain);
+          mGain.connect(ac.destination);
+          mOsc.start(now);
+          mOsc.stop(now + 0.25);
+
+          const bOsc = ac.createOscillator();
+          const bGain = ac.createGain();
+          bOsc.type = 'triangle';
+          bOsc.frequency.setValueAtTime(bassNotes[idx], now);
+          bGain.gain.setValueAtTime(0.024, now);
+          bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+          bOsc.connect(bGain);
+          bGain.connect(ac.destination);
+          bOsc.start(now);
+          bOsc.stop(now + 0.2);
+
+          stepIndex += 1;
+        } catch (err) {}
+      }
+
+      function startBgm() {
+        if (!bgmEnabled || bgmTimer) return;
+        ensureCtx();
+        bgmTimer = setInterval(playBgmStep, 220);
+      }
+
+      function stopBgm() {
+        if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+      }
+
+      return {
+        toggleSfx() { sfxEnabled = !sfxEnabled; if (sfxEnabled) ensureCtx(); return sfxEnabled; },
+        toggleBgm() { bgmEnabled = !bgmEnabled; if (bgmEnabled) startBgm(); else stopBgm(); return bgmEnabled; },
+        ensureBgmRunning() { if (bgmEnabled) startBgm(); },
+        shoot(isP2 = false) { playTone(isP2 ? 680 : 540, 0.055, 'triangle', 0.035, isP2 ? 920 : 760); },
+        explosion() { playTone(150, 0.2, 'sawtooth', 0.06, 40); },
+        bomb() { playTone(420, 0.42, 'sawtooth', 0.08, 65); },
+        lightning() { playTone(920, 0.28, 'sawtooth', 0.08, 120); },
+        powerup() {
+          playTone(523.25, 0.08, 'sine', 0.055, 783.99);
+          setTimeout(() => playTone(783.99, 0.11, 'sine', 0.055, 1046.5), 70);
+        },
+        stageClear() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+            setTimeout(() => playTone(n, 0.13, 'triangle', 0.06), idx * 95);
+          });
+        },
+        hit() { playTone(190, 0.13, 'square', 0.07, 75); }
+      };
+    })();
+
+    const MAX_STAGES = 20;
+
+    function getWorldTheme(stageNum) {
+      if (stageNum <= 3) {
+        return { key: 'ocean', label: '🌊 바다', top: '#031936', mid: '#073566', bot: '#041226', accent: '#7dd3fc', enemyTypes: ['squid', 'shrimp', 'anemone', 'jelly'] };
+      }
+      if (stageNum <= 6) {
+        return { key: 'river', label: '🌉 강', top: '#0c3559', mid: '#155e75', bot: '#083344', accent: '#67e8f9', enemyTypes: ['crucian', 'minnow', 'swan', 'duck'] };
+      }
+      if (stageNum <= 9) {
+        return { key: 'stream', label: '💧 하천', top: '#0f4c5c', mid: '#1d7874', bot: '#0b3954', accent: '#99f6e4', enemyTypes: ['minnow', 'duck', 'pond_snail', 'water_beetle'] };
+      }
+      if (stageNum <= 12) {
+        return { key: 'valley', label: '🏞️ 계곡', top: '#075985', mid: '#0284c7', bot: '#0369a1', accent: '#bae6fd', enemyTypes: ['trout', 'crayfish', 'kingfisher', 'frog_minion'] };
+      }
+      if (stageNum <= 15) {
+        return { key: 'antarctica', label: '🧊 남극', top: '#0c2d48', mid: '#145da0', bot: '#b1d4e0', accent: '#e0f2fe', enemyTypes: ['penguin_minion', 'ice_seal', 'snow_petrel', 'ice_krill'] };
+      }
+      if (stageNum <= 18) {
+        return { key: 'sky', label: '☁️ 하늘', top: '#0284c7', mid: '#38bdf8', bot: '#e0f2fe', accent: '#ffffff', enemyTypes: ['eagle', 'crow', 'magpie', 'falcon', 'pigeon', 'sparrow'] };
+      }
+      return { key: 'space', label: '🌌 우주', top: '#03050f', mid: '#130b2e', bot: '#070414', accent: '#e879f9', enemyTypes: ['alien_ufo', 'alien_tentacle', 'alien_eye', 'space_star_bug'] };
+    }
+
+    // 스테이지 5+: 2줄 / 스테이지 11+: 3줄 / 스테이지 15+: 4줄
+    function getBossBarCount(stageNum) {
+      if (stageNum >= 15) return 4;
+      if (stageNum >= 11) return 3;
+      if (stageNum >= 5) return 2;
+      return 1;
+    }
+
+    function buildStageConfig(stageNum) {
+      const s = Math.max(1, Math.min(MAX_STAGES, Number(stageNum) || 1));
+      const world = getWorldTheme(s);
+      const bossSpec = STAGE_BOSS_POOL[s - 1] || STAGE_BOSS_POOL[STAGE_BOSS_POOL.length - 1];
+      const tier = Math.floor((s - 1) / 3);
+      const isFinal = s === MAX_STAGES;
+      const bossBars = getBossBarCount(s);
+
+      const bulletStyles = [
+        { shape: 'orb', color: '#fb7185', ring: '#ffe4e6' },
+        { shape: 'diamond', color: '#facc15', ring: '#fef08a' },
+        { shape: 'star', color: '#c084fc', ring: '#f3e8ff' },
+        { shape: 'plasma', color: '#38bdf8', ring: '#bae6fd' }
+      ];
+
+      const perBarHp = isFinal ? 95 : (55 + s * 8 + tier * 10);
+
+      return {
+        stage: s,
+        tier,
+        world,
+        bossSpec,
+        bossBars,
+        enemyQuota: 8 + s * 2,
+        spawnIntervalMs: Math.max(330, 1120 - s * 35),
+        enemySpeedMult: 1 + (s - 1) * 0.06,
+        enemyHpBase: 1 + Math.floor((s - 1) / 3),
+        enemyAtkDamage: 1 + Math.floor((s - 1) / 7),
+        enemyBulletSpeed: 180 + s * 7.5,
+        bulletStyle: bulletStyles[tier % bulletStyles.length],
+        bossHp: perBarHp * bossBars,
+        bossAtkDamage: 1 + Math.floor(s / 6),
+        isFinal
+      };
+    }
+
+    const InputManager = (() => {
+      const state = {
+        1: { up: false, down: false, left: false, right: false, fire: false, bomb: false, bombLatch: false },
+        2: { up: false, down: false, left: false, right: false, fire: false, bomb: false, bombLatch: false }
+      };
+
+      const mouseState = { active: false, x: 0, y: 0, leftDown: false, rightBomb: false };
+      let pauseRequested = false;
+      let pauseLatch = false;
+
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) e.preventDefault();
+        if (code === 'KeyW') state[1].up = true;
+        if (code === 'KeyS') state[1].down = true;
+        if (code === 'KeyA') state[1].left = true;
+        if (code === 'KeyD') state[1].right = true;
+        if (code === 'Space' || code === 'KeyJ') state[1].fire = true;
+        if ((code === 'KeyK' || code === 'ShiftLeft') && !state[1].bombLatch) {
+          state[1].bomb = true; state[1].bombLatch = true;
+        }
+
+        if (code === 'ArrowUp') state[2].up = true;
+        if (code === 'ArrowDown') state[2].down = true;
+        if (code === 'ArrowLeft') state[2].left = true;
+        if (code === 'ArrowRight') state[2].right = true;
+        if (code === 'Enter' || code === 'Slash') state[2].fire = true;
+        if ((code === 'Period' || code === 'ShiftRight') && !state[2].bombLatch) {
+          state[2].bomb = true; state[2].bombLatch = true;
+        }
+
+        if ((code === 'KeyP' || code === 'Escape') && !pauseLatch) {
+          pauseRequested = true; pauseLatch = true;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        if (code === 'KeyW') state[1].up = false;
+        if (code === 'KeyS') state[1].down = false;
+        if (code === 'KeyA') state[1].left = false;
+        if (code === 'KeyD') state[1].right = false;
+        if (code === 'Space' || code === 'KeyJ') state[1].fire = false;
+        if (code === 'KeyK' || code === 'ShiftLeft') { state[1].bomb = false; state[1].bombLatch = false; }
+
+        if (code === 'ArrowUp') state[2].up = false;
+        if (code === 'ArrowDown') state[2].down = false;
+        if (code === 'ArrowLeft') state[2].left = false;
+        if (code === 'ArrowRight') state[2].right = false;
+        if (code === 'Enter' || code === 'Slash') state[2].fire = false;
+        if (code === 'Period' || code === 'ShiftRight') { state[2].bomb = false; state[2].bombLatch = false; }
+
+        if (code === 'KeyP' || code === 'Escape') pauseLatch = false;
+      });
+
+      function bindCanvasMouse(canvasEl, playerCountGetter, modeGetter) {
+        canvasEl.addEventListener('mousemove', (e) => {
+          if (modeGetter() !== 'PLAYING' || playerCountGetter() !== 2) return;
+          const rect = canvasEl.getBoundingClientRect();
+          mouseState.active = true;
+          mouseState.x = e.clientX - rect.left;
+          mouseState.y = e.clientY - rect.top;
+        });
+
+        canvasEl.addEventListener('mousedown', (e) => {
+          if (modeGetter() !== 'PLAYING' || playerCountGetter() !== 2) return;
+          const rect = canvasEl.getBoundingClientRect();
+          mouseState.active = true;
+          mouseState.x = e.clientX - rect.left;
+          mouseState.y = e.clientY - rect.top;
+          if (e.button === 0) mouseState.leftDown = true;
+          if (e.button === 2) mouseState.rightBomb = true;
+        });
+
+        window.addEventListener('mouseup', (e) => {
+          if (e.button === 0) mouseState.leftDown = false;
+        });
+
+        canvasEl.addEventListener('contextmenu', (e) => {
+          if (modeGetter() === 'PLAYING' && playerCountGetter() === 2) e.preventDefault();
+        });
+      }
+
+      function pollGamepads() {
+        const padInputs = {
+          1: { up: false, down: false, left: false, right: false, fire: false, bomb: false },
+          2: { up: false, down: false, left: false, right: false, fire: false, bomb: false }
+        };
+        try {
+          const rawPads = navigator.getGamepads ? navigator.getGamepads() : [];
+          const activePads = [];
+          if (rawPads) {
+            for (let i = 0; i < rawPads.length; i++) {
+              if (rawPads[i] && rawPads[i].connected) activePads.push(rawPads[i]);
+            }
+          }
+          [1, 2].forEach((pIdx) => {
+            const gp = activePads[pIdx - 1];
+            if (!gp) return;
+            const dz = 0.3;
+            const axX = gp.axes && typeof gp.axes[0] === 'number' ? gp.axes[0] : 0;
+            const axY = gp.axes && typeof gp.axes[1] === 'number' ? gp.axes[1] : 0;
+            const btns = gp.buttons || [];
+            const pressed = (idx) => Boolean(btns[idx] && btns[idx].pressed);
+
+            padInputs[pIdx].up = axY < -dz || pressed(12);
+            padInputs[pIdx].down = axY > dz || pressed(13);
+            padInputs[pIdx].left = axX < -dz || pressed(14);
+            padInputs[pIdx].right = axX > dz || pressed(15);
+            padInputs[pIdx].fire = pressed(0) || pressed(2) || pressed(5) || pressed(7);
+            padInputs[pIdx].bomb = pressed(1) || pressed(3) || pressed(4) || pressed(6) || pressed(8);
+            if (pressed(9) && !pauseLatch) { pauseRequested = true; pauseLatch = true; }
+          });
+        } catch (err) {}
+        return padInputs;
+      }
+
+      return {
+        bindCanvasMouse,
+        getPlayerControl(playerNum, playerObj = null, playerCount = 1) {
+          const gp = pollGamepads()[playerNum] || {};
+          const k = state[playerNum];
+
+          let mUp = false, mDown = false, mLeft = false, mRight = false, mFire = false, mBomb = false;
+          if (playerNum === 2 && playerCount === 2 && mouseState.active && playerObj) {
+            const diffX = mouseState.x - playerObj.x;
+            const diffY = mouseState.y - playerObj.y;
+            if (diffX < -8) mLeft = true;
+            else if (diffX > 8) mRight = true;
+            if (diffY < -8) mUp = true;
+            else if (diffY > 8) mDown = true;
+            mFire = mouseState.leftDown;
+            if (mouseState.rightBomb) {
+              mBomb = true;
+              mouseState.rightBomb = false;
+            }
+          }
+
+          const bombTriggered = Boolean(k.bomb || gp.bomb || mBomb);
+          if (k.bomb) k.bomb = false;
+
+          return {
+            up: Boolean(k.up || gp.up || mUp),
+            down: Boolean(k.down || gp.down || mDown),
+            left: Boolean(k.left || gp.left || mLeft),
+            right: Boolean(k.right || gp.right || mRight),
+            fire: Boolean(k.fire || gp.fire || mFire),
+            bomb: bombTriggered
+          };
+        },
+        consumePauseRequest() {
+          if (pauseRequested) { pauseRequested = false; return true; }
+          return false;
+        }
+      };
+    })();
+
+    const GameEngine = (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let lastTimestamp = 0;
+
+      let selectedP1Id = 'shark_blue';
+      let selectedP2Id = 'whale_beluga';
+
+      let modeState = 'TITLE';
+      let playerCount = 1;
+      let currentStage = 1;
+      let stageConfig = buildStageConfig(1);
+
+      let players = [];
+      let bullets = [];
+      let enemyBullets = [];
+      let enemies = [];
+      let powerups = [];
+      let particles = [];
+      let ambientDots = [];
+      let lightningStrikes = [];
+
+      let spawnedCount = 0;
+      let lastSpawnTime = 0;
+      let boss = null;
+      let stageClearTimer = 0;
+      let stageBannerTimer = 0;
+      let screenShake = 0;
+      let comboCount = 0;
+      let worldTime = 0;
+
+      const titleScreen = document.getElementById('title-screen');
+      const gameScreen = document.getElementById('game-screen');
+      const overlayModal = document.getElementById('overlay-modal');
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlayDesc = document.getElementById('overlay-desc');
+      const overlayPrimaryBtn = document.getElementById('overlay-primary-btn');
+      const overlayRestartBtn = document.getElementById('overlay-restart-btn');
+      const overlayHomeBtn = document.getElementById('overlay-home-btn');
+
+      function getCharById(id) {
+        return CHARACTER_ROSTER.find((c) => c.id === id) || CHARACTER_ROSTER[0];
+      }
+
+      function renderRosterUI() {
+        const groups = {
+          shark: document.getElementById('roster-shark'),
+          whale: document.getElementById('roster-whale'),
+          dino: document.getElementById('roster-dino')
+        };
+        Object.values(groups).forEach((el) => { el.innerHTML = ''; });
+
+        CHARACTER_ROSTER.forEach((char) => {
+          const card = document.createElement('div');
+          const isP1 = char.id === selectedP1Id;
+          const isP2 = char.id === selectedP2Id;
+          card.className = `roster-card flex items-center justify-between gap-2 ${isP1 ? 'selected-p1' : ''} ${isP2 ? 'selected-p2' : ''}`;
+
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-2xl leading-none">${char.icon}</span>
+              <div class="truncate">
+                <div class="font-bold text-xs sm:text-sm text-white truncate">${char.name}</div>
+                <div class="text-[11px] text-slate-300">${char.tag} · ♥${char.hp} · ⚡${char.bombs}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-pick-p1="${char.id}" class="px-2 py-0.5 rounded text-[11px] font-bold ${isP1 ? 'bg-sky-400 text-slate-950' : 'bg-slate-800 text-sky-300 border border-sky-400/40'}">
+                1P
+              </button>
+              <button type="button" data-pick-p2="${char.id}" class="px-2 py-0.5 rounded text-[11px] font-bold ${isP2 ? 'bg-pink-400 text-slate-950' : 'bg-slate-800 text-pink-300 border border-pink-400/40'}">
+                2P
+              </button>
+            </div>
+          `;
+
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('[data-pick-p2]')) selectedP2Id = char.id;
+            else selectedP1Id = char.id;
+            renderRosterUI();
+          });
+
+          groups[char.group].appendChild(card);
+        });
+
+        const p1Char = getCharById(selectedP1Id);
+        const p2Char = getCharById(selectedP2Id);
+        document.getElementById('selected-p1-name').textContent = `${p1Char.icon} ${p1Char.name}`;
+        document.getElementById('selected-p2-name').textContent = `${p2Char.icon} ${p2Char.name}`;
+      }
+
+      function resizeCanvas() {
+        const nextW = Math.max(320, window.innerWidth);
+        const nextH = Math.max(240, window.innerHeight);
+        const sx = nextW / (width || nextW);
+        const sy = nextH / (height || nextH);
+        canvas.width = nextW;
+        canvas.height = nextH;
+        width = nextW;
+        height = nextH;
+
+        players.forEach((p) => {
+          p.x = Math.max(20, Math.min(width - 20, p.x * sx));
+          p.y = Math.max(20, Math.min(height - 20, p.y * sy));
+        });
+        enemies.forEach((e) => { e.x *= sx; e.y *= sy; });
+        if (boss) {
+          boss.x = Math.max(boss.w * 0.6, Math.min(width - boss.w * 0.6, boss.x * sx));
+          boss.y = Math.max(boss.h * 0.6, Math.min(height * 0.85, boss.y * sy));
+        }
+        initAmbientDots();
+      }
+
+      function initAmbientDots() {
+        ambientDots = [];
+        const count = Math.min(95, Math.floor((width * height) / 6000));
+        for (let i = 0; i < count; i++) {
+          ambientDots.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 1.5 + Math.random() * 2.5,
+            speed: 25 + Math.random() * 80,
+            alpha: 0.25 + Math.random() * 0.65
+          });
+        }
+      }
+
+      function createPlayer(num, totalPlayers) {
+        const isP2 = num === 2;
+        const spec = getCharById(isP2 ? selectedP2Id : selectedP1Id);
+        return {
+          id: num,
+          spec,
+          x: totalPlayers === 2 ? (isP2 ? width * 0.65 : width * 0.35) : width * 0.5,
+          y: height * 0.78,
+          w: 38,
+          h: 38,
+          speed: spec.speed,
+          hp: spec.hp,
+          maxHp: spec.hp,
+          bombs: spec.bombs,
+          maxBombs: 5,
+          weaponStageIdx: 0,
+          growScale: 1.0,
+          armor: 0,
+          score: 0,
+          fireCooldown: 0,
+          invulnTimer: 1.3,
+          alive: true
+        };
+      }
+
+      function startNewGame(numPlayers, startStageNum = 1) {
+        SoundAndBgm.ensureBgmRunning();
+        playerCount = numPlayers === 2 ? 2 : 1;
+        currentStage = Math.max(1, Math.min(MAX_STAGES, Number(startStageNum) || 1));
+        stageConfig = buildStageConfig(currentStage);
+        comboCount = 0;
+
+        titleScreen.classList.add('hidden');
+        gameScreen.classList.remove('hidden');
+
+        resizeCanvas();
+        players = [createPlayer(1, playerCount)];
+        if (playerCount === 2) players.push(createPlayer(2, playerCount));
+
+        setupStageEntities(true);
+        hideOverlay();
+        modeState = 'PLAYING';
+      }
+
+      function setupStageEntities(resetScore = false) {
+        stageConfig = buildStageConfig(currentStage);
+        bullets = [];
+        enemyBullets = [];
+        enemies = [];
+        powerups = [];
+        particles = [];
+        lightningStrikes = [];
+        boss = null;
+        spawnedCount = 0;
+        lastSpawnTime = performance.now();
+        stageClearTimer = 0;
+        stageBannerTimer = 2.0;
+
+        players.forEach((p) => {
+          if (resetScore) p.score = 0;
+          if (p.hp <= 0) p.hp = 4;
+          p.alive = true;
+          p.x = playerCount === 2 ? (p.id === 1 ? width * 0.35 : width * 0.65) : width * 0.5;
+          p.y = height * 0.78;
+          p.invulnTimer = 1.5;
+          p.bombs = Math.min(p.maxBombs, p.bombs + 1);
+        });
+      }
+
+      function spawnEnemy() {
+        if (!stageConfig || spawnedCount >= stageConfig.enemyQuota) return;
+        const s = currentStage;
+        const pool = stageConfig.world.enemyTypes;
+        const type = pool[Math.floor(Math.random() * pool.length)];
+        const size = 36 + Math.min(8, Math.floor(s / 4));
+
+        enemies.push({
+          type,
+          stage: s,
+          tier: stageConfig.tier,
+          x: 36 + Math.random() * Math.max(40, width - 72),
+          y: -size,
+          w: size,
+          h: size,
+          vx: (Math.random() - 0.5) * (95 + s * 4) * stageConfig.enemySpeedMult,
+          vy: (78 + (s % 4) * 6) * stageConfig.enemySpeedMult,
+          hp: Math.max(1, Math.round(stageConfig.enemyHpBase * 1.4)),
+          dmg: stageConfig.enemyAtkDamage,
+          fireTimer: Math.max(0.55, 1.8 - s * 0.04) + Math.random() * 0.8,
+          scoreValue: 160 * s
+        });
+        spawnedCount += 1;
+      }
+
+      function spawnBoss() {
+        if (boss) return;
+        const spec = stageConfig.bossSpec;
+        const baseW = Math.min(185, Math.max(115, width * 0.16));
+        const baseH = Math.min(105, Math.max(66, height * 0.14));
+        const bw = Math.min(255, baseW * (0.85 + spec.scale * 0.25));
+        const bh = Math.min(135, baseH * (0.85 + spec.scale * 0.22));
+
+        boss = {
+          spec,
+          name: `${spec.name} (STG ${currentStage})`,
+          x: width * 0.5,
+          y: -bh,
+          targetY: Math.min(145, height * 0.24),
+          w: bw,
+          h: bh,
+          vx: (130 + currentStage * 4) * (Math.random() < 0.5 ? 1 : -1),
+          vy: (105 + currentStage * 3) * (Math.random() < 0.5 ? 1 : -1),
+          hp: stageConfig.bossHp,
+          maxHp: stageConfig.bossHp,
+          totalBars: stageConfig.bossBars,
+          dmg: stageConfig.bossAtkDamage,
+          attackTimer: Math.max(0.42, 1.15 - currentStage * 0.028),
+          lightningTimer: 1.6,
+          patternPhase: 0,
+          isFinal: stageConfig.isFinal
+        };
+      }
+
+      // 현재 남은 체력 줄 번호(1줄부터 시작): 1=첫째줄, 2=둘째줄, 3=셋째줄, 4=넷째줄
+      function getBossCurrentLine(b) {
+        if (!b || b.hp <= 0) return 0;
+        const barHp = b.maxHp / b.totalBars;
+        const lineFromTop = Math.ceil(b.hp / barHp);
+        // 줄 번호 1부터 시작하도록 변환
+        return Math.max(1, Math.min(b.totalBars, b.totalBars - lineFromTop + 1));
+      }
+
+      function spawnParticles(x, y, color, count = 12, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = (35 + Math.random() * 160) * speedScale;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7,
+            size: 2.5 + Math.random() * 3.5,
+            color
+          });
+        }
+      }
+
+      function triggerBomb(player) {
+        if (!player || !player.alive || player.bombs <= 0) return;
+        player.bombs -= 1;
+        player.invulnTimer = Math.max(player.invulnTimer, 1.5);
+        screenShake = 12;
+        SoundAndBgm.bomb();
+        enemyBullets = [];
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          e.hp -= 18;
+          spawnParticles(e.x, e.y, '#facc15', 10, 1.2);
+          if (e.hp <= 0) {
+            comboCount += 1;
+            player.score += e.scoreValue + comboCount * 15;
+            enemies.splice(i, 1);
+          }
+        }
+        if (boss) {
+          boss.hp -= 40;
+          spawnParticles(boss.x, boss.y, '#38bdf8', 18, 1.4);
+        }
+        spawnParticles(player.x, player.y, player.spec.body, 22, 1.7);
+      }
+
+      function firePlayerWeapon(player) {
+        const wpn = WEAPON_STAGES[Math.min(WEAPON_STAGES.length - 1, player.weaponStageIdx)];
+        const speed = -580;
+        const sizeBoost = player.growScale > 1.05 ? 1.45 : 1.0;
+        const dmg = wpn.dmg + (player.growScale > 1.05 ? 1 : 0);
+
+        if (wpn.count === 1) {
+          bullets.push({ x: player.x, y: player.y - 18, vx: 0, vy: speed, dmg, r: 4.5 * sizeBoost, owner: player.id, color: wpn.color });
+        } else if (wpn.count === 2) {
+          bullets.push({ x: player.x - wpn.spread, y: player.y - 14, vx: 0, vy: speed, dmg, r: 4.2 * sizeBoost, owner: player.id, color: wpn.color });
+          bullets.push({ x: player.x + wpn.spread, y: player.y - 14, vx: 0, vy: speed, dmg, r: 4.2 * sizeBoost, owner: player.id, color: wpn.color });
+        } else if (wpn.count === 3) {
+          bullets.push({ x: player.x, y: player.y - 20, vx: 0, vy: speed, dmg, r: 4.5 * sizeBoost, owner: player.id, color: wpn.color });
+          bullets.push({ x: player.x - wpn.spread, y: player.y - 10, vx: -65, vy: speed, dmg, r: 4.0 * sizeBoost, owner: player.id, color: wpn.color });
+          bullets.push({ x: player.x + wpn.spread, y: player.y - 10, vx: 65, vy: speed, dmg, r: 4.0 * sizeBoost, owner: player.id, color: wpn.color });
+        } else {
+          bullets.push({ x: player.x - 7, y: player.y - 20, vx: 0, vy: speed, dmg: dmg + 1, r: 4.5 * sizeBoost, owner: player.id, color: wpn.color });
+          bullets.push({ x: player.x + 7, y: player.y - 20, vx: 0, vy: speed, dmg: dmg + 1, r: 4.5 * sizeBoost, owner: player.id, color: wpn.color });
+          bullets.push({ x: player.x - wpn.spread, y: player.y - 8, vx: -110, vy: speed * 0.96, dmg, r: 4.0 * sizeBoost, owner: player.id, color: wpn.color });
+          bullets.push({ x: player.x + wpn.spread, y: player.y - 8, vx: 110, vy: speed * 0.96, dmg, r: 4.0 * sizeBoost, owner: player.id, color: wpn.color });
+        }
+        SoundAndBgm.shoot(player.id === 2);
+      }
+
+      function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+        return Math.abs(ax - bx) * 2 < (aw + bw) && Math.abs(ay - by) * 2 < (ah + bh);
+      }
+
+      function update(dt, now) {
+        worldTime += dt;
+        if (InputManager.consumePauseRequest()) {
+          if (modeState === 'PLAYING') pauseGame();
+          else if (modeState === 'PAUSED') resumeGame();
+        }
+
+        if (stageBannerTimer > 0) stageBannerTimer = Math.max(0, stageBannerTimer - dt);
+
+        ambientDots.forEach((b) => {
+          b.y += b.speed * dt * (modeState === 'PLAYING' ? 1 : 0.25);
+          if (b.y > height) { b.y = -4; b.x = Math.random() * width; }
+        });
+
+        for (let i = lightningStrikes.length - 1; i >= 0; i--) {
+          lightningStrikes[i].life -= dt;
+          if (lightningStrikes[i].life <= 0) lightningStrikes.splice(i, 1);
+        }
+
+        if (modeState === 'STAGE_CLEAR') {
+          stageClearTimer -= dt;
+          if (stageClearTimer <= 0) {
+            if (currentStage >= MAX_STAGES) {
+              modeState = 'VICTORY';
+              const totalScore = players.reduce((acc, p) => acc + p.score, 0);
+              SoundAndBgm.stageClear();
+              showOverlay(
+                '🏆 STAGE 20 완주 성공!',
+                `바다부터 우주까지 20 스테이지 대모험을 완료했습니다! 총 점수: ${totalScore.toLocaleString()}점`,
+                '처음부터 다시하기',
+                () => startNewGame(playerCount, 1)
+              );
+            } else {
+              currentStage = Math.min(MAX_STAGES, currentStage + 1);
+              setupStageEntities(false);
+              modeState = 'PLAYING';
+            }
+          }
+          return;
+        }
+
+        if (modeState !== 'PLAYING') return;
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 35);
+
+        const activeLine = boss ? getBossCurrentLine(boss) : 0;
+
+        players.forEach((p) => {
+          if (!p.alive) return;
+          if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+          if (p.fireCooldown > 0) p.fireCooldown = Math.max(0, p.fireCooldown - dt);
+
+          const ctrl = InputManager.getPlayerControl(p.id, p, playerCount);
+          let dx = (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0);
+          let dy = (ctrl.down ? 1 : 0) - (ctrl.up ? 1 : 0);
+          if (dx !== 0 && dy !== 0) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
+
+          p.x += dx * p.speed * dt;
+          p.y += dy * p.speed * dt;
+
+          // 스테이지 11+ & 보스 3번째 줄: 보스 입 호흡 흡입 작용
+          if (boss && currentStage >= 11 && activeLine === 3) {
+            const mouthX = boss.x;
+            const mouthY = boss.y + boss.h * 0.35;
+            const toMouthX = mouthX - p.x;
+            const toMouthY = mouthY - p.y;
+            const dist = Math.hypot(toMouthX, toMouthY);
+            if (dist < 280 && dist > 1) {
+              const pullStrength = 155 * (1 - dist / 280) + 45;
+              p.x += (toMouthX / dist) * pullStrength * dt;
+              p.y += (toMouthY / dist) * pullStrength * dt;
+            }
+            // 보스 입에 빨려들어가면 목숨 대폭 감소
+            if (dist < boss.w * 0.36 && p.invulnTimer <= 0) {
+              damagePlayer(p, 3);
+              p.y = Math.min(height - 30, mouthY + 95);
+            }
+          }
+
+          const halfW = p.w * 0.55 * p.growScale;
+          const halfH = p.h * 0.55 * p.growScale;
+          p.x = Math.max(halfW, Math.min(width - halfW, p.x));
+          p.y = Math.max(halfH, Math.min(height - halfH, p.y));
+
+          if (ctrl.bomb) triggerBomb(p);
+          if (ctrl.fire && p.fireCooldown <= 0) {
+            firePlayerWeapon(p);
+            p.fireCooldown = 0.135;
+          }
+        });
+
+        if (!boss) {
+          if (spawnedCount < stageConfig.enemyQuota) {
+            if (now - lastSpawnTime >= stageConfig.spawnIntervalMs) {
+              spawnEnemy();
+              lastSpawnTime = now;
+            }
+          } else if (enemies.length === 0) {
+            spawnBoss();
+          }
+        }
+
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y < -20 || b.x < -20 || b.x > width + 20) bullets.splice(i, 1);
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (e.x < e.w * 0.5 || e.x > width - e.w * 0.5) {
+            e.vx *= -1;
+            e.x = Math.max(e.w * 0.5, Math.min(width - e.w * 0.5, e.x));
+          }
+
+          e.fireTimer -= dt;
+          if (e.fireTimer <= 0 && e.y > 16 && e.y < height * 0.75) {
+            e.fireTimer = Math.max(0.65, 2.0 - currentStage * 0.05);
+            const target = players.find((pl) => pl.alive);
+            if (target) {
+              const baseAng = Math.atan2(target.y - e.y, target.x - e.x);
+              const spd = stageConfig.enemyBulletSpeed;
+              const style = stageConfig.bulletStyle;
+              const spreadOffsets = currentStage >= 14 ? [-0.22, 0, 0.22] : currentStage >= 8 ? [-0.14, 0.14] : [0];
+              spreadOffsets.forEach((off) => {
+                const ang = baseAng + off;
+                enemyBullets.push({
+                  x: e.x, y: e.y + e.h * 0.4,
+                  vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                  r: 5 + stageConfig.tier * 0.6,
+                  dmg: e.dmg,
+                  shape: style.shape, color: style.color, ring: style.ring
+                });
+              });
+            }
+          }
+
+          let destroyed = false;
+          for (let j = bullets.length - 1; j >= 0; j--) {
+            const b = bullets[j];
+            if (rectsOverlap(b.x, b.y, b.r * 2, b.r * 3, e.x, e.y, e.w, e.h)) {
+              e.hp -= b.dmg;
+              bullets.splice(j, 1);
+              spawnParticles(b.x, b.y, b.color, 4, 0.6);
+              if (e.hp <= 0) {
+                comboCount += 1;
+                const shooter = players.find((pl) => pl.id === b.owner) || players[0];
+                if (shooter) shooter.score += e.scoreValue + Math.min(500, comboCount * 10);
+                spawnParticles(e.x, e.y, '#fb923c', 14, 1.1);
+                SoundAndBgm.explosion();
+                if (Math.random() < 0.45) {
+                  const roll = Math.random();
+                  const pType = roll < 0.34 ? 'pill' : roll < 0.68 ? 'armor' : roll < 0.84 ? 'power' : roll < 0.92 ? 'bomb' : 'heal';
+                  powerups.push({ x: e.x, y: e.y, vy: 85, type: pType });
+                }
+                enemies.splice(i, 1);
+                destroyed = true;
+              }
+              break;
+            }
+          }
+          if (destroyed) continue;
+
+          for (const p of players) {
+            if (p.alive && p.invulnTimer <= 0 && rectsOverlap(p.x, p.y, p.w * 0.75 * p.growScale, p.h * 0.75 * p.growScale, e.x, e.y, e.w * 0.8, e.h * 0.8)) {
+              damagePlayer(p, e.dmg);
+              enemies.splice(i, 1);
+              destroyed = true;
+              break;
+            }
+          }
+          if (destroyed) continue;
+          if (e.y > height + 50) enemies.splice(i, 1);
+        }
+
+        if (boss) {
+          const line = getBossCurrentLine(boss);
+
+          // 스테이지 5+ & 2번째 줄 이상: 화면 전체를 배회
+          if (currentStage >= 5 && line >= 2) {
+            boss.x += boss.vx * dt;
+            boss.y += boss.vy * dt;
+            const halfW = boss.w * 0.52;
+            const halfH = boss.h * 0.52;
+            if (boss.x < halfW) { boss.x = halfW; boss.vx = Math.abs(boss.vx); }
+            else if (boss.x > width - halfW) { boss.x = width - halfW; boss.vx = -Math.abs(boss.vx); }
+            if (boss.y < halfH + 24) { boss.y = halfH + 24; boss.vy = Math.abs(boss.vy); }
+            else if (boss.y > height - halfH) { boss.y = height - halfH; boss.vy = -Math.abs(boss.vy); }
+          } else {
+            if (boss.y < boss.targetY) {
+              boss.y += 80 * dt;
+            } else {
+              boss.x += boss.vx * dt;
+              const halfW = boss.w * 0.55;
+              if (boss.x < halfW) { boss.x = halfW; boss.vx = Math.abs(boss.vx); }
+              else if (boss.x > width - halfW) { boss.x = width - halfW; boss.vx = -Math.abs(boss.vx); }
+            }
+          }
+
+          // 스테이지 5+ & 2번째 줄 이상: 보스 몸체와 부딪히면 플레이어 피격
+          if (currentStage >= 5 && line >= 2) {
+            for (const p of players) {
+              if (p.alive && p.invulnTimer <= 0 && rectsOverlap(p.x, p.y, p.w * 0.7 * p.growScale, p.h * 0.7 * p.growScale, boss.x, boss.y, boss.w * 0.85, boss.h * 0.85)) {
+                damagePlayer(p, 2);
+              }
+            }
+          }
+
+          // 스테이지 15+ & 4번째 줄: 대형 번개 낙뢰 패턴 (치명적 피해)
+          if (currentStage >= 15 && line >= 4) {
+            boss.lightningTimer -= dt;
+            if (boss.lightningTimer <= 0) {
+              boss.lightningTimer = 1.45;
+              screenShake = 14;
+              SoundAndBgm.lightning();
+              const target = players.find((pl) => pl.alive);
+              const strikeX = target ? target.x + (Math.random() - 0.5) * 90 : Math.random() * width;
+              const boltW = 52;
+              lightningStrikes.push({ x: strikeX, w: boltW, life: 0.45, maxLife: 0.45 });
+
+              for (const p of players) {
+                if (p.alive && p.invulnTimer <= 0 && Math.abs(p.x - strikeX) < boltW * 0.55) {
+                  damagePlayer(p, 4);
+                }
+              }
+            }
+          }
+
+          boss.attackTimer -= dt;
+          if (boss.attackTimer <= 0 && boss.y >= 30) {
+            boss.attackTimer = Math.max(0.45, 1.15 - currentStage * 0.025);
+            boss.patternPhase = (boss.patternPhase + 1) % 2;
+            const count = boss.patternPhase === 0 ? 4 : 5;
+            const spd = stageConfig.enemyBulletSpeed + 12;
+            const style = stageConfig.bulletStyle;
+            for (let k = 0; k < count; k++) {
+              const spread = count > 1 ? ((k / (count - 1)) - 0.5) * 1.2 : 0;
+              const angle = Math.PI * 0.5 + spread;
+              enemyBullets.push({
+                x: boss.x + (k - (count - 1) * 0.5) * 14,
+                y: boss.y + boss.h * 0.4,
+                vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd,
+                r: 6 + stageConfig.tier * 0.6,
+                dmg: boss.dmg,
+                shape: style.shape, color: style.color, ring: style.ring
+              });
+            }
+          }
+
+          for (let j = bullets.length - 1; j >= 0; j--) {
+            const b = bullets[j];
+            if (rectsOverlap(b.x, b.y, b.r * 2, b.r * 3, boss.x, boss.y, boss.w, boss.h)) {
+              boss.hp -= b.dmg;
+              bullets.splice(j, 1);
+              spawnParticles(b.x, b.y, b.color, 3, 0.5);
+              if (boss.hp <= 0) {
+                const scorer = players.find((pl) => pl.id === b.owner) || players[0];
+                if (scorer) scorer.score += 1000 * currentStage;
+                spawnParticles(boss.x, boss.y, '#facc15', 38, 1.8);
+                SoundAndBgm.stageClear();
+                boss = null;
+                enemyBullets = [];
+                lightningStrikes = [];
+                modeState = 'STAGE_CLEAR';
+                stageClearTimer = 1.5;
+                break;
+              }
+            }
+          }
+        }
+
+        for (let i = enemyBullets.length - 1; i >= 0; i--) {
+          const eb = enemyBullets[i];
+          eb.x += eb.vx * dt;
+          eb.y += eb.vy * dt;
+          if (eb.x < -20 || eb.x > width + 20 || eb.y < -20 || eb.y > height + 20) {
+            enemyBullets.splice(i, 1);
+            continue;
+          }
+          for (const p of players) {
+            if (p.alive && p.invulnTimer <= 0 && rectsOverlap(p.x, p.y, p.w * 0.65 * p.growScale, p.h * 0.65 * p.growScale, eb.x, eb.y, eb.r * 1.6, eb.r * 1.6)) {
+              enemyBullets.splice(i, 1);
+              damagePlayer(p, eb.dmg || 1);
+              break;
+            }
+          }
+        }
+
+        for (let i = powerups.length - 1; i >= 0; i--) {
+          const pw = powerups[i];
+          pw.y += pw.vy * dt;
+          if (pw.y > height + 24) { powerups.splice(i, 1); continue; }
+          for (const p of players) {
+            if (p.alive && rectsOverlap(p.x, p.y, p.w * p.growScale, p.h * p.growScale, pw.x, pw.y, 26, 26)) {
+              SoundAndBgm.powerup();
+              if (pw.type === 'power') { p.weaponStageIdx = Math.min(WEAPON_STAGES.length - 1, p.weaponStageIdx + 1); p.score += 200; }
+              else if (pw.type === 'pill') { p.growScale = Math.min(1.45, Number((p.growScale + 0.15).toFixed(2))); p.score += 250; }
+              else if (pw.type === 'armor') { p.armor = Math.min(4, p.armor + 1); p.score += 250; }
+              else if (pw.type === 'bomb') { p.bombs = Math.min(p.maxBombs, p.bombs + 1); p.score += 250; }
+              else if (pw.type === 'heal') { p.hp = Math.min(p.maxHp, p.hp + 1); p.score += 300; }
+              powerups.splice(i, 1);
+              break;
+            }
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        if (!players.some((p) => p.alive) && modeState === 'PLAYING') {
+          modeState = 'GAME_OVER';
+          const totalScore = players.reduce((acc, p) => acc + p.score, 0);
+          showOverlay(
+            'GAME OVER',
+            `STAGE ${currentStage} (${stageConfig.world.label})에서 임무가 종료되었습니다. 최종 점수: ${totalScore.toLocaleString()}점`,
+            `STAGE ${currentStage} 재도전`,
+            () => startNewGame(playerCount, currentStage)
+          );
+        }
+      }
+
+      function damagePlayer(player, dmgAmount = 1) {
+        if (!player || !player.alive || player.invulnTimer > 0) return;
+        player.invulnTimer = 1.25;
+        comboCount = 0;
+        screenShake = 10;
+        SoundAndBgm.hit();
+
+        if (player.armor > 0) {
+          player.armor -= 1;
+          spawnParticles(player.x, player.y, '#60a5fa', 18, 1.3);
+          return;
+        }
+
+        player.hp -= dmgAmount;
+        player.weaponStageIdx = Math.max(0, player.weaponStageIdx - 1);
+        spawnParticles(player.x, player.y, player.spec.body, 18, 1.3);
+        if (player.hp <= 0) { player.hp = 0; player.alive = false; }
+      }
+
+      function drawWorldBackground() {
+        const w = stageConfig.world;
+        const grad = ctx.createLinearGradient(0, 0, 0, height);
+        grad.addColorStop(0, w.top);
+        grad.addColorStop(0.55, w.mid);
+        grad.addColorStop(1, w.bot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        if (w.key === 'ocean') {
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.08)';
+          for (let r = 0; r < 3; r++) {
+            const rx = width * (0.2 + r * 0.3);
+            ctx.beginPath(); ctx.moveTo(rx - 28, 0); ctx.lineTo(rx + 28, 0); ctx.lineTo(rx + 100, height); ctx.lineTo(rx + 10, height); ctx.closePath(); ctx.fill();
+          }
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+          ctx.lineWidth = 8; ctx.lineCap = 'round';
+          for (let k = 0; k < 9; k++) {
+            const bx = width * (0.06 + k * 0.11);
+            const sway = Math.sin(worldTime * 2 + k) * 18;
+            ctx.beginPath(); ctx.moveTo(bx, height); ctx.quadraticCurveTo(bx + sway, height - 65, bx - sway * 0.6, height - 130); ctx.stroke();
+          }
+        } else if (w.key === 'river' || w.key === 'stream') {
+          const bridgeY = height * 0.25;
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
+          ctx.fillRect(0, bridgeY, width, 14);
+          for (let p = 1; p <= 4; p++) {
+            const px = (width / 5) * p;
+            ctx.fillRect(px - 9, bridgeY + 14, 18, height * 0.32);
+          }
+        } else if (w.key === 'valley') {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+          ctx.fillRect(0, 0, width * 0.11, height);
+          ctx.fillRect(width * 0.89, 0, width * 0.11, height);
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.18)';
+          ctx.fillRect(width * 0.36, 0, width * 0.28, height);
+        } else if (w.key === 'antarctica') {
+          const aurora = ctx.createLinearGradient(0, 0, width, height * 0.35);
+          aurora.addColorStop(0, 'rgba(52, 211, 153, 0.16)');
+          aurora.addColorStop(0.5, 'rgba(56, 189, 248, 0.2)');
+          aurora.addColorStop(1, 'rgba(168, 85, 247, 0.14)');
+          ctx.fillStyle = aurora;
+          ctx.fillRect(0, 0, width, height * 0.38);
+
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
+          ctx.beginPath();
+          ctx.moveTo(0, height);
+          ctx.lineTo(width * 0.18, height * 0.78);
+          ctx.lineTo(width * 0.38, height * 0.88);
+          ctx.lineTo(width * 0.65, height * 0.75);
+          ctx.lineTo(width, height * 0.84);
+          ctx.lineTo(width, height);
+          ctx.closePath();
+          ctx.fill();
+        } else if (w.key === 'sky') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          for (let c = 0; c < 6; c++) {
+            const cx = ((width * (0.15 + c * 0.18) + worldTime * 18) % (width + 140)) - 70;
+            const cy = height * (0.18 + (c % 3) * 0.28);
+            ctx.beginPath(); ctx.arc(cx, cy, 28, 0, Math.PI * 2); ctx.arc(cx + 24, cy - 8, 34, 0, Math.PI * 2); ctx.arc(cx + 52, cy, 26, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (w.key === 'space') {
+          const bhX = width * 0.72;
+          const bhY = height * 0.28;
+          const bhGrad = ctx.createRadialGradient(bhX, bhY, 14, bhX, bhY, 110);
+          bhGrad.addColorStop(0, '#000000');
+          bhGrad.addColorStop(0.32, '#020617');
+          bhGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.55)');
+          bhGrad.addColorStop(0.8, 'rgba(168, 85, 247, 0.25)');
+          bhGrad.addColorStop(1, 'transparent');
+          ctx.fillStyle = bhGrad;
+          ctx.beginPath(); ctx.arc(bhX, bhY, 110, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ambientDots.forEach((b) => {
+          ctx.globalAlpha = b.alpha;
+          ctx.strokeStyle = w.accent;
+          ctx.fillStyle = (w.key === 'space' || w.key === 'sky' || w.key === 'antarctica') ? w.accent : 'transparent';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          if (w.key === 'space' || w.key === 'sky' || w.key === 'antarctica') ctx.fill();
+          else ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function drawUniquePlayer(p) {
+        const s = p.spec;
+        ctx.save();
+        if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 16) % 2 === 0) ctx.globalAlpha = 0.45;
+        ctx.translate(p.x, p.y);
+        ctx.scale(p.growScale, p.growScale);
+
+        if (s.shape === 'shark_classic') {
+          ctx.fillStyle = s.fin;
+          ctx.beginPath(); ctx.moveTo(-10, 14); ctx.lineTo(0, 26); ctx.lineTo(10, 14); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-11, -2); ctx.lineTo(-22, 7); ctx.lineTo(-8, 8); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(11, -2); ctx.lineTo(22, 7); ctx.lineTo(8, 8); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(0, 0, 15, 21, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = s.belly; ctx.beginPath(); ctx.ellipse(0, 5, 9, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = s.fin; ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(-5, -6); ctx.lineTo(5, -6); ctx.closePath(); ctx.fill();
+        } else if (s.shape === 'shark_tiger') {
+          ctx.fillStyle = s.fin; ctx.beginPath(); ctx.moveTo(-12, 14); ctx.lineTo(0, 27); ctx.lineTo(12, 14); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(0, 0, 16, 21, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = s.fin; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(-11, -6); ctx.lineTo(-3, -4); ctx.moveTo(11, -6); ctx.lineTo(3, -4); ctx.moveTo(-12, 2); ctx.lineTo(-4, 4); ctx.moveTo(12, 2); ctx.lineTo(4, 4); ctx.stroke();
+        } else if (s.shape === 'shark_hammer') {
+          ctx.fillStyle = s.fin; ctx.beginPath(); ctx.moveTo(-8, 14); ctx.lineTo(0, 25); ctx.lineTo(8, 14); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(0, 3, 13, 18, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(-21, -16, 42, 9, 4); ctx.fill();
+        } else if (s.shape === 'whale_humpback') {
+          ctx.fillStyle = s.fin; ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-27, 12); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(14, -2); ctx.lineTo(27, 12); ctx.lineTo(10, 10); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(0, 1, 18, 21, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = s.belly; ctx.beginPath(); ctx.ellipse(0, 6, 11, 12, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (s.shape === 'whale_beluga') {
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(0, 2, 18, 19, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, -11, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = s.fin; ctx.beginPath(); ctx.moveTo(-9, 16); ctx.lineTo(-18, 23); ctx.lineTo(0, 18); ctx.lineTo(18, 23); ctx.lineTo(9, 16); ctx.closePath(); ctx.fill();
+        } else if (s.shape === 'whale_orca') {
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(0, 1, 17, 21, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = s.fin; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(-5, -4); ctx.lineTo(5, -4); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = s.belly; ctx.beginPath(); ctx.ellipse(0, 7, 10, 10, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (s.shape === 'dino_rex') {
+          ctx.fillStyle = s.fin; ctx.beginPath(); ctx.moveTo(-7, 15); ctx.lineTo(0, 28); ctx.lineTo(7, 15); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.roundRect(-15, -17, 30, 34, 11); ctx.fill();
+          ctx.fillStyle = s.belly; ctx.beginPath(); ctx.ellipse(0, 6, 9, 10, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (s.shape === 'dino_trike') {
+          ctx.fillStyle = s.fin; ctx.beginPath(); ctx.ellipse(0, -10, 18, 11, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(0, 2, 16, 19, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a'; ctx.beginPath();
+          ctx.moveTo(-10, -14); ctx.lineTo(-14, -24); ctx.lineTo(-6, -15);
+          ctx.moveTo(10, -14); ctx.lineTo(14, -24); ctx.lineTo(6, -15); ctx.fill();
+        } else {
+          ctx.fillStyle = s.body; ctx.beginPath(); ctx.ellipse(0, 1, 16, 20, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = s.fin;
+          for (let k = -1; k <= 1; k++) {
+            ctx.beginPath(); ctx.moveTo(-15, k * 6 - 3); ctx.lineTo(-22, k * 6); ctx.lineTo(-15, k * 6 + 3);
+            ctx.moveTo(15, k * 6 - 3); ctx.lineTo(22, k * 6); ctx.lineTo(15, k * 6 + 3); ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(-6, -5, 2.8, 0, Math.PI * 2); ctx.arc(6, -5, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-7, -6, 1.1, 0, Math.PI * 2); ctx.arc(5, -6, 1.1, 0, Math.PI * 2); ctx.fill();
+
+        if (p.armor > 0) {
+          ctx.strokeStyle = p.armor >= 2 ? '#38bdf8' : '#93c5fd';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      function drawWorldEnemy(e) {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        const r = e.w * 0.46;
+
+        switch (e.type) {
+          case 'squid':
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.moveTo(0, -r * 1.15); ctx.lineTo(-r * 0.85, 2); ctx.lineTo(r * 0.85, 2); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 4, r * 0.65, 0, Math.PI * 2); ctx.fill();
+            break;
+          case 'shrimp':
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0.3, Math.PI * 1.7); ctx.stroke();
+            break;
+          case 'anemone':
+            ctx.fillStyle = '#e879f9';
+            ctx.beginPath(); ctx.ellipse(0, 6, r * 0.85, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+            for (let t = -2; t <= 2; t++) ctx.fillRect(t * 5 - 1.5, -r * 0.9, 3, r * 0.8);
+            break;
+          case 'jelly':
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(0, -2, r * 0.9, Math.PI, 0); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-9, 13); ctx.moveTo(0, 0); ctx.lineTo(0, 15); ctx.moveTo(7, 0); ctx.lineTo(9, 13); ctx.stroke();
+            break;
+          case 'crucian':
+          case 'minnow':
+          case 'trout':
+            ctx.fillStyle = e.type === 'crucian' ? '#94a3b8' : e.type === 'minnow' ? '#38bdf8' : '#2dd4bf';
+            ctx.beginPath(); ctx.ellipse(0, 0, r * 0.62, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
+            break;
+          case 'swan':
+          case 'duck':
+            ctx.fillStyle = e.type === 'swan' ? '#f8fafc' : '#facc15';
+            ctx.beginPath(); ctx.ellipse(0, 3, r * 0.95, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+            break;
+          case 'crayfish':
+          case 'pond_snail':
+          case 'water_beetle':
+          case 'frog_minion':
+            ctx.fillStyle = e.type === 'crayfish' ? '#ef4444' : e.type === 'pond_snail' ? '#a16207' : e.type === 'water_beetle' ? '#1e293b' : '#4ade80';
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2); ctx.fill();
+            break;
+          case 'penguin_minion':
+          case 'ice_seal':
+          case 'snow_petrel':
+          case 'ice_krill':
+            ctx.fillStyle = e.type === 'penguin_minion' ? '#1e293b' : e.type === 'ice_seal' ? '#64748b' : e.type === 'snow_petrel' ? '#f8fafc' : '#fb7185';
+            ctx.beginPath(); ctx.ellipse(0, 0, r * 0.85, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
+            break;
+          case 'eagle':
+          case 'crow':
+          case 'magpie':
+          case 'falcon':
+          case 'pigeon':
+          case 'sparrow':
+          case 'kingfisher': {
+            const bColors = { eagle: '#92400e', crow: '#0f172a', magpie: '#1e293b', falcon: '#b45309', pigeon: '#94a3b8', sparrow: '#d97706', kingfisher: '#0284c7' };
+            ctx.fillStyle = bColors[e.type] || '#64748b';
+            ctx.beginPath();
+            ctx.moveTo(0, r * 0.95); ctx.lineTo(-r * 1.25, -4); ctx.lineTo(-r * 0.35, -r * 0.7);
+            ctx.lineTo(r * 0.35, -r * 0.7); ctx.lineTo(r * 1.25, -4); ctx.closePath(); ctx.fill();
+            break;
+          }
+          case 'alien_ufo':
+            ctx.fillStyle = '#a855f7';
+            ctx.beginPath(); ctx.ellipse(0, 2, r * 1.15, r * 0.48, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(0, -3, r * 0.55, Math.PI, 0); ctx.fill();
+            break;
+          default:
+            ctx.fillStyle = '#ec4899';
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-5, -2, 3, 0, Math.PI * 2); ctx.arc(5, -2, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(-5, -2, 1.4, 0, Math.PI * 2); ctx.arc(5, -2, 1.4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawStageBoss(b) {
+        const sp = b.spec;
+        const line = getBossCurrentLine(b);
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        const rx = b.w * 0.5;
+        const ry = b.h * 0.5;
+
+        // 3번째 줄 입 흡입 시각화
+        if (currentStage >= 11 && line === 3) {
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+          ctx.lineWidth = 2.5;
+          const pulse = (worldTime * 90) % 70;
+          ctx.beginPath();
+          ctx.arc(0, ry * 0.55, 22 + (70 - pulse) * 1.8, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (sp.key === 'water_snake' || sp.key === 'venom_snake') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.9, ry * 0.95, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.key === 'whisker_eel') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.roundRect(-rx * 0.85, -ry * 0.9, b.w * 0.85, b.h * 0.9, 20); ctx.fill();
+          ctx.strokeStyle = sp.accent; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-rx * 0.5, ry * 0.5); ctx.quadraticCurveTo(-rx * 1.2, ry * 1.1, -rx * 1.4, ry * 0.3);
+          ctx.moveTo(rx * 0.5, ry * 0.5); ctx.quadraticCurveTo(rx * 1.2, ry * 1.1, rx * 1.4, ry * 0.3);
+          ctx.stroke();
+        } else if (sp.key === 'giant_clam') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.arc(0, -4, rx * 0.95, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#f9a8d4';
+          ctx.beginPath(); ctx.ellipse(0, 6, rx * 0.9, ry * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.key === 'poison_frog' || sp.key === 'valley_frog') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.ellipse(0, ry * 0.1, rx * 0.95, ry * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.key === 'crocodile') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.roundRect(-rx * 0.95, -ry * 0.85, b.w * 0.95, b.h * 0.85, 14); ctx.fill();
+        } else if (sp.key === 'hippo' || sp.key === 'polar_bear' || sp.key === 'leopard_seal') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry * 0.95, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.key === 'crayfish') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.85, ry * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-rx * 1.05, -ry * 0.3, 15, 0, Math.PI * 2); ctx.arc(rx * 1.05, -ry * 0.3, 15, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.key === 'penguin') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.9, ry * 0.98, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.ellipse(0, ry * 0.15, rx * 0.55, ry * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (sp.key === 'eagle' || sp.key === 'crow' || sp.key === 'falcon') {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.moveTo(0, ry * 0.9); ctx.lineTo(-rx * 1.3, -ry * 0.2); ctx.lineTo(-rx * 0.4, -ry * 0.85);
+          ctx.lineTo(rx * 0.4, -ry * 0.85); ctx.lineTo(rx * 1.3, -ry * 0.2); ctx.closePath(); ctx.fill();
+        } else {
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.arc(0, 0, rx * 0.95, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 보스 입 표현 (3번째 줄 때 크게 벌림)
+        ctx.fillStyle = (currentStage >= 11 && line === 3) ? '#450a0a' : '#0f172a';
+        const mouthR = (currentStage >= 11 && line === 3) ? 16 : 8;
+        ctx.beginPath(); ctx.arc(0, ry * 0.48, mouthR, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = sp.accent;
+        ctx.beginPath(); ctx.arc(-rx * 0.3, -6, 7, 0, Math.PI * 2); ctx.arc(rx * 0.3, -6, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(-rx * 0.3, -6, 3, 0, Math.PI * 2); ctx.arc(rx * 0.3, -6, 3, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = sp.key === 'polar_bear' ? '#0f172a' : '#ffffff';
+        ctx.font = 'bold 11px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${b.name} · ${line}/${b.totalBars}줄`, 0, -ry * 0.55);
+
+        const barW = Math.min(360, width * 0.58);
+        const barX = (width - barW) * 0.5;
+        const barHp = b.maxHp / b.totalBars;
+        const currentBarRatio = Math.max(0, ((b.hp - 1) % barHp + 1) / barHp);
+        const barColors = ['#facc15', '#fb923c', '#c084fc', '#ef4444'];
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(barX, 12, barW, 11);
+        ctx.fillStyle = barColors[(line - 1) % barColors.length];
+        ctx.fillRect(barX, 12, barW * currentBarRatio, 11);
+      }
+
+      function drawLightningStrikes() {
+        lightningStrikes.forEach((ls) => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, ls.life / ls.maxLife);
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+          ctx.fillRect(ls.x - ls.w * 0.5, 0, ls.w, height);
+
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(ls.x, 0);
+          let curY = 0;
+          while (curY < height) {
+            curY += 45;
+            ctx.lineTo(ls.x + (Math.random() - 0.5) * 26, Math.min(height, curY));
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      function drawEnemyBullet(eb) {
+        ctx.save();
+        ctx.translate(eb.x, eb.y);
+        const r = eb.r || 5;
+        if (eb.shape === 'diamond') {
+          ctx.fillStyle = eb.color || '#facc15';
+          ctx.beginPath(); ctx.moveTo(0, -r * 1.3); ctx.lineTo(r * 1.1, 0); ctx.lineTo(0, r * 1.3); ctx.lineTo(-r * 1.1, 0); ctx.closePath(); ctx.fill();
+        } else if (eb.shape === 'star') {
+          ctx.strokeStyle = eb.ring || '#f3e8ff'; ctx.lineWidth = 2; ctx.fillStyle = eb.color || '#c084fc';
+          ctx.beginPath(); ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (eb.shape === 'plasma') {
+          ctx.fillStyle = eb.color || '#38bdf8'; ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = eb.color || '#fb7185'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        if (screenShake > 0) {
+          ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+        }
+
+        drawWorldBackground();
+
+        powerups.forEach((pw) => {
+          const map = {
+            power: { label: 'P', bg: '#38bdf8' },
+            pill: { label: 'A', bg: '#f472b6' },
+            armor: { label: 'G', bg: '#60a5fa' },
+            bomb: { label: 'B', bg: '#facc15' },
+            heal: { label: '+', bg: '#4ade80' }
+          };
+          const item = map[pw.type] || map.power;
+          ctx.fillStyle = item.bg;
+          ctx.beginPath(); ctx.arc(pw.x, pw.y, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 12px Orbitron, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(item.label, pw.x, pw.y + 0.5);
+        });
+
+        enemies.forEach((e) => drawWorldEnemy(e));
+        if (boss) drawStageBoss(boss);
+        players.forEach((p) => { if (p.alive) drawUniquePlayer(p); });
+
+        bullets.forEach((b) => {
+          ctx.fillStyle = b.color || '#ffffff';
+          ctx.beginPath(); ctx.roundRect(b.x - b.r * 0.65, b.y - b.r * 2, b.r * 1.3, b.r * 3.4, 3); ctx.fill();
+        });
+
+        enemyBullets.forEach((eb) => drawEnemyBullet(eb));
+        drawLightningStrikes();
+
+        particles.forEach((pt) => {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size * 0.5, pt.y - pt.size * 0.5, pt.size, pt.size);
+        });
+        ctx.globalAlpha = 1;
+
+        if (stageBannerTimer > 0 && modeState === 'PLAYING') {
+          ctx.globalAlpha = Math.min(1, stageBannerTimer);
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+          ctx.fillRect(0, height * 0.43, width, 54);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '800 18px "Noto Sans KR", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`STAGE ${currentStage} · ${stageConfig.world.label} · 보스 체력 ${stageConfig.bossBars}줄`, width * 0.5, height * 0.43 + 33);
+          ctx.globalAlpha = 1;
+        }
+
+        if (modeState === 'STAGE_CLEAR') {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+          ctx.fillRect(0, height * 0.36, width, height * 0.28);
+          ctx.fillStyle = '#facc15';
+          ctx.font = '900 24px Orbitron, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`STAGE ${currentStage} CLEAR!`, width * 0.5, height * 0.52);
+        }
+
+        ctx.restore();
+      }
+
+      function pauseGame() {
+        if (modeState !== 'PLAYING') return;
+        modeState = 'PAUSED';
+        showOverlay('PAUSED', `현재 STAGE ${currentStage} (${stageConfig.world.label}) 진행 중입니다.`, '계속하기', resumeGame);
+      }
+
+      function resumeGame() {
+        if (modeState !== 'PAUSED') return;
+        hideOverlay();
+        modeState = 'PLAYING';
+        lastTimestamp = performance.now();
+      }
+
+      function returnToTitle() {
+        modeState = 'TITLE';
+        hideOverlay();
+        gameScreen.classList.add('hidden');
+        titleScreen.classList.remove('hidden');
+        renderRosterUI();
+      }
+
+      function showOverlay(title, desc, primaryLabel, onPrimary) {
+        overlayTitle.textContent = title;
+        overlayDesc.textContent = desc;
+        overlayPrimaryBtn.textContent = primaryLabel;
+        overlayPrimaryBtn.onclick = onPrimary;
+        overlayRestartBtn.onclick = () => startNewGame(playerCount, currentStage);
+        overlayHomeBtn.onclick = returnToTitle;
+        overlayModal.classList.remove('hidden');
+      }
+
+      function hideOverlay() { overlayModal.classList.add('hidden'); }
+
+      function loop(timestamp) {
+        try {
+          if (!lastTimestamp) lastTimestamp = timestamp;
+          const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
+          lastTimestamp = timestamp;
+          update(dt, timestamp);
+          render();
+        } catch (err) {
+          console.error('루프 예외 안전 처리:', err);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      function init() {
+        const stageSelect = document.getElementById('start-stage-select');
+        for (let i = 1; i <= MAX_STAGES; i++) {
+          const w = getWorldTheme(i);
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = `STAGE ${i} (${w.label})`;
+          stageSelect.appendChild(opt);
+        }
+
+        renderRosterUI();
+        InputManager.bindCanvasMouse(canvas, () => playerCount, () => modeState);
+
+        document.getElementById('start-1p-btn').addEventListener('click', () => {
+          startNewGame(1, Number(stageSelect.value) || 1);
+        });
+        document.getElementById('start-2p-btn').addEventListener('click', () => {
+          startNewGame(2, Number(stageSelect.value) || 1);
+        });
+
+        const btnSound = document.getElementById('btn-sound-toggle');
+        const btnBgm = document.getElementById('btn-bgm-toggle');
+        btnSound.addEventListener('click', () => {
+          const on = SoundAndBgm.toggleSfx();
+          btnSound.textContent = on ? '🔊 SFX ON' : '🔇 SFX OFF';
+        });
+        btnBgm.addEventListener('click', () => {
+          const on = SoundAndBgm.toggleBgm();
+          btnBgm.textContent = on ? '🎵 BGM ON' : '🎵 BGM OFF';
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        lastTimestamp = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      return { init };
+    })();
+
+    window.addEventListener('DOMContentLoaded', () => GameEngine.init());
+  </script>
+</body>
+</html>
